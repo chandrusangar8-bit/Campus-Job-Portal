@@ -1,0 +1,398 @@
+{% extends "base.html" %}
+{% block title %}Create Account — Campus Job Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth-center-stage {
+    width: 100%;
+    min-height: calc(100vh - 190px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+    box-sizing: border-box;
+  }
+  .reg-wrap {
+    max-width: 500px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    box-sizing: border-box;
+  }
+  .reg-card {
+    padding: 32px 28px !important;
+    width: 100% !important;
+    border-radius: 18px;
+    box-sizing: border-box;
+  }
+  .reg-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .reg-top h1 {
+    margin: 0;
+    font-size: 1.55rem;
+    letter-spacing: -0.02em;
+  }
+  .reg-top a {
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .reg-subtitle {
+    margin: 0 0 20px;
+    color: var(--muted, #94a3b8);
+    font-size: 0.9rem;
+  }
+
+  .role-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .role-card {
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 12px;
+    padding: 12px 13px;
+    cursor: pointer;
+    background: #0f172a;
+    color: #f8fafc;
+    text-align: center;
+    font-weight: 650;
+    font-size: 0.94rem;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  }
+  .role-card:hover {
+    border-color: rgba(125, 211, 252, 0.55);
+  }
+  .role-card.active {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+  }
+
+  .field {
+    margin-bottom: 14px;
+  }
+  .field label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .field-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .reg-card input[type="text"],
+  .reg-card input[type="email"],
+  .reg-card input[type="password"],
+  .reg-card select {
+    width: 100% !important;
+    height: 44px;
+    padding: 0 13px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 0.93rem;
+    box-sizing: border-box;
+  }
+  .field-wrap input {
+    padding-right: 68px !important;
+  }
+  .reg-card input:focus,
+  .reg-card select:focus {
+    outline: none;
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+  }
+
+  .reg-card input:-webkit-autofill,
+  .reg-card input:-webkit-autofill:hover,
+  .reg-card input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
+    -webkit-text-fill-color: #f8fafc !important;
+    caret-color: #f8fafc;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+
+  .toggle-pw {
+    position: absolute;
+    right: 8px;
+    background: transparent;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #94a3b8;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .toggle-pw:hover {
+    color: #f8fafc;
+    border-color: var(--accent, #38bdf8);
+  }
+
+  .meter {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.2);
+    overflow: hidden;
+    margin-top: 7px;
+  }
+  .meter > i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: #ef4444;
+    transition: width 0.25s ease, background 0.25s ease;
+  }
+  .hint {
+    font-size: 0.78rem;
+    color: var(--muted, #94a3b8);
+    margin-top: 5px;
+  }
+  .err {
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+    font-size: 0.84rem;
+    margin-top: 6px;
+  }
+
+  .submit-btn {
+    width: 100%;
+    height: 44px;
+    margin-top: 6px;
+    font-weight: 650;
+  }
+  .bottom-home-wrap {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-top: 18px;
+  }
+  .bottom-home-link {
+    padding: 8px 18px;
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 540px) {
+    .reg-card { padding: 24px 18px !important; }
+    .role-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-center-stage">
+  <div class="reg-wrap">
+    <section class="card reg-card">
+      <div class="reg-top">
+        <h1>Create Account</h1>
+        <a href="{% url 'accounts:login' %}">Sign in</a>
+      </div>
+      <p class="reg-subtitle">Select Student or Employee to continue.</p>
+
+      <form method="post" autocomplete="off" novalidate id="registerForm">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="err" style="margin-bottom:14px;">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="role-grid" id="roleCards">
+          <button type="button" class="role-card" data-role="student">Student</button>
+          <button type="button" class="role-card" data-role="employer">Employee</button>
+        </div>
+        <div style="display:none;">{{ form.role }}</div>
+
+        <div class="field">
+          <label for="{{ form.username.id_for_label }}">Username</label>
+          {{ form.username }}
+          {% for e in form.username.errors %}<div class="err">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="field">
+          <label for="{{ form.email.id_for_label }}">Email</label>
+          {{ form.email }}
+          {% for e in form.email.errors %}<div class="err">{{ e }}</div>{% endfor %}
+        </div>
+
+        {% if form.full_name %}
+          <div class="field" id="nameField">
+            <label for="{{ form.full_name.id_for_label }}" id="nameLabel">Full Name</label>
+            {{ form.full_name }}
+            {% for e in form.full_name.errors %}<div class="err">{{ e }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        {% if form.password1 %}
+          <div class="field">
+            <label for="{{ form.password1.id_for_label }}">Password</label>
+            <div class="field-wrap">
+              {{ form.password1 }}
+              <button type="button" class="toggle-pw" data-target="{{ form.password1.id_for_label }}">Show</button>
+            </div>
+            <div class="meter"><i id="pwMeter"></i></div>
+            <div class="hint" id="pwHint">Use 8+ characters with letters and numbers.</div>
+            {% for e in form.password1.errors %}<div class="err">{{ e }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        {% if form.password2 %}
+          <div class="field">
+            <label for="{{ form.password2.id_for_label }}">Confirm Password</label>
+            <div class="field-wrap">
+              {{ form.password2 }}
+              <button type="button" class="toggle-pw" data-target="{{ form.password2.id_for_label }}">Show</button>
+            </div>
+            <div class="hint" id="pwMatchHint"></div>
+            {% for e in form.password2.errors %}<div class="err">{{ e }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        <button type="submit" class="primary submit-btn" id="submitRegBtn">Create Account</button>
+      </form>
+    </section>
+
+    <div class="bottom-home-wrap">
+      <a href="{{ home_url|default:'/' }}" class="btn bottom-home-link">&larr; Back to Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (() => {
+    const form = document.getElementById("registerForm");
+    const roleSelect = document.querySelector("#registerForm [name='role']");
+    const roleCards = Array.from(document.querySelectorAll("#roleCards .role-card"));
+    const submitBtn = document.getElementById("submitRegBtn");
+    const nameLabel = document.getElementById("nameLabel");
+    const nameInput = document.querySelector("#nameField input");
+
+    const syncRoleUI = () => {
+      const val = (roleSelect?.value || "student").toLowerCase();
+      roleCards.forEach((card) => {
+        const active = card.dataset.role === val;
+        card.classList.toggle("active", active);
+        card.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+
+      if (nameLabel && nameInput) {
+        if (val === "employer") {
+          nameLabel.textContent = "Company Name";
+          nameInput.name = "company_name";
+          nameInput.placeholder = "Enter your company name";
+        } else {
+          nameLabel.textContent = "Full Name";
+          nameInput.name = "full_name";
+          nameInput.placeholder = "Enter your full name";
+        }
+      }
+    };
+
+    roleCards.forEach((card) => {
+      card.addEventListener("click", () => {
+        if (roleSelect) {
+          roleSelect.value = card.dataset.role;
+          roleSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        syncRoleUI();
+      });
+    });
+    roleSelect?.addEventListener("change", syncRoleUI);
+    syncRoleUI();
+
+    document.querySelectorAll(".toggle-pw").forEach((btn) => {
+      const input = document.getElementById(btn.dataset.target);
+      btn.addEventListener("click", () => {
+        if (!input) return;
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.textContent = show ? "Hide" : "Show";
+      });
+    });
+
+    const pwInput = document.getElementById("{{ form.password1.id_for_label }}");
+    const pw2Input = document.getElementById("{{ form.password2.id_for_label }}");
+    const meterBar = document.getElementById("pwMeter");
+    const pwHint = document.getElementById("pwHint");
+    const pwMatchHint = document.getElementById("pwMatchHint");
+
+    const updateMeter = () => {
+      if (!pwInput || !meterBar) return;
+      const v = pwInput.value || "";
+      let score = 0;
+      if (v.length >= 8) score += 35;
+      if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score += 25;
+      if (/\d/.test(v)) score += 20;
+      if (/[^A-Za-z0-9]/.test(v)) score += 20;
+      meterBar.style.width = `${score}%`;
+      if (!v) {
+        meterBar.style.background = "#ef4444";
+        if (pwHint) pwHint.textContent = "Use 8+ characters with letters and numbers.";
+      } else if (score < 40) {
+        meterBar.style.background = "#ef4444";
+        if (pwHint) pwHint.textContent = "Weak password — use 8+ characters with numbers.";
+      } else if (score < 80) {
+        meterBar.style.background = "#f59e0b";
+        if (pwHint) pwHint.textContent = "Fair password — add symbols or mixed case.";
+      } else {
+        meterBar.style.background = "#10b981";
+        if (pwHint) pwHint.textContent = "Strong password.";
+      }
+      updateMatch();
+    };
+
+    const updateMatch = () => {
+      if (!pwInput || !pw2Input || !pwMatchHint) return;
+      if (!pw2Input.value) {
+        pwMatchHint.textContent = "";
+        return;
+      }
+      if (pwInput.value === pw2Input.value) {
+        pwMatchHint.textContent = "Passwords match.";
+        pwMatchHint.style.color = "#34d399";
+      } else {
+        pwMatchHint.textContent = "Passwords do not match.";
+        pwMatchHint.style.color = "#fca5a5";
+      }
+    };
+
+    pwInput?.addEventListener("input", updateMeter);
+    pw2Input?.addEventListener("input", updateMatch);
+    updateMeter();
+
+    const hasErrors = Boolean(form && form.querySelector(".err"));
+    const clearPasswords = () => {
+      form?.querySelectorAll("input[type='password']").forEach((el) => {
+        el.autocomplete = "new-password";
+        if (!hasErrors) el.value = "";
+      });
+      updateMeter();
+    };
+    window.addEventListener("pageshow", () => {
+      clearPasswords();
+      setTimeout(clearPasswords, 100);
+    });
+
+    form?.addEventListener("submit", () => {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Creating Account...";
+      }
+    });
+  })();
+</script>
+{% endblock %}

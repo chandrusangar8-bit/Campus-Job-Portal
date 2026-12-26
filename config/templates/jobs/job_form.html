@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit Job{% else %}Post a New Job{% endif %} — Campus Job Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+  .job-form-shell {
+    max-width: 620px;
+    width: 100%;
+    margin: 28px auto 24px;
+  }
+  .job-form-card {
+    padding: 28px 30px;
+    border-radius: 18px;
+  }
+  .job-form-card h1 {
+    margin: 0 0 6px;
+    font-size: 1.55rem;
+    letter-spacing: -0.02em;
+  }
+  .job-form-subtitle {
+    margin: 0 0 22px;
+    color: var(--muted, #94a3b8);
+    font-size: 0.9rem;
+  }
+  .job-form-card form p {
+    margin: 0 0 16px;
+  }
+  .job-form-card label {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .job-form-card input[type="text"],
+  .job-form-card input[type="number"],
+  .job-form-card input[type="url"],
+  .job-form-card input[type="email"],
+  .job-form-card select,
+  .job-form-card textarea {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 10px 13px;
+    border-radius: 10px;
+    font-size: 0.93rem;
+  }
+  .job-form-card input[type="text"],
+  .job-form-card input[type="number"],
+  .job-form-card select {
+    height: 42px;
+  }
+  .job-form-card textarea {
+    min-height: 110px;
+    max-height: 220px;
+    resize: vertical;
+    line-height: 1.45;
+  }
+  .job-form-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .job-form-actions .primary {
+    min-width: 150px;
+    height: 42px;
+    padding: 0 20px;
+    border-radius: 10px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .bottom-home-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 18px;
+  }
+  .bottom-home-link {
+    padding: 8px 18px;
+    font-size: 0.9rem;
+  }
+  @media (max-width: 640px) {
+    .job-form-shell {
+      margin: 18px auto 20px;
+    }
+    .job-form-card {
+      padding: 22px 18px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="job-form-shell">
+  <section class="card job-form-card">
+    <h1>{% if object %}Edit Job{% else %}Post a New Job{% endif %}</h1>
+    <p class="job-form-subtitle">
+      Fill in the role details below to publish it to students.
+    </p>
+
+    {% if form.non_field_errors %}
+      <div class="err" style="margin-bottom:14px;">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="job-form-actions">
+        <button type="submit" class="primary">
+          {% if object %}Update Job{% else %}Publish Job{% endif %}
+        </button>
+        <a href="{% url 'accounts:dashboard' %}" class="btn">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <div class="bottom-home-wrap">
+    <a href="{{ home_url|default:'/' }}" class="btn bottom-home-link">&larr; Back to Home</a>
+  </div>
+</div>
+{% endblock %}

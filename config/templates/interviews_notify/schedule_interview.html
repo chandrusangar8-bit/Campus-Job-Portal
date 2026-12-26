@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{% if is_reschedule %}Reschedule{% else %}Schedule{% endif %} Interview{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>{% if is_reschedule %}Reschedule{% else %}Schedule{% endif %} Interview</h2>
+  <p><strong>Student:</strong> {{ application.student.username }}</p>
+  <p><strong>Job:</strong> {{ application.job.title }}</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">{% if is_reschedule %}Update Interview{% else %}Save Interview{% endif %}</button>
+    <a href="{% url 'interviews_notify:interviews_list' %}" style="margin-left: 10px;">Cancel</a>
+  </form>
+</div>
+{% endblock %}

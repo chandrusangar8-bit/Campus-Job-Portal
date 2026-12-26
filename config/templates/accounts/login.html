@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Campus Job Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth-center-stage {
+    width: 100%;
+    min-height: calc(100vh - 190px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    box-sizing: border-box;
+  }
+  .auth-wrap {
+    max-width: 420px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    box-sizing: border-box;
+  }
+  .auth-card {
+    padding: 32px 28px !important;
+    width: 100% !important;
+    max-width: 420px !important;
+    margin: 0 auto !important;
+    box-sizing: border-box;
+  }
+  .auth-card input[type="text"],
+  .auth-card input[type="password"] {
+    width: 100% !important;
+    height: 44px;
+    background: #0f172a;
+    color: #f8fafc;
+    box-sizing: border-box;
+  }
+  /* Fix Chrome white autofill background */
+  .auth-card input:-webkit-autofill,
+  .auth-card input:-webkit-autofill:hover,
+  .auth-card input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
+    -webkit-text-fill-color: #f8fafc !important;
+    caret-color: #f8fafc;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+  .pw-wrap { position: relative; display: flex; align-items: center; width: 100%; }
+  .pw-wrap input { padding-right: 68px !important; }
+  .pw-toggle {
+    position: absolute;
+    right: 8px;
+    background: transparent;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #94a3b8;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .pw-toggle:hover { color: #f8fafc; border-color: var(--accent); transform: none; }
+  .auth-err {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+    font-size: 0.88rem;
+    margin-bottom: 14px;
+  }
+  .bottom-home-wrap {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-top: 18px;
+  }
+  .bottom-home-link {
+    padding: 8px 18px;
+    font-size: 0.9rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-center-stage">
+  <div class="auth-wrap">
+    <section class="card auth-card">
+      <h1 style="margin:0 0 6px;font-size:1.6rem;">Welcome back</h1>
+      <p style="margin:0 0 20px;color:var(--muted);font-size:0.9rem;">
+        Sign in with your username or email to continue.
+      </p>
+
+      {% if form.errors %}
+        <div class="auth-err">Invalid username/email or password. Please check and try again.</div>
+      {% endif %}
+
+      <form method="post" autocomplete="off" novalidate id="loginForm">
+        {% csrf_token %}
+        <p style="margin:0 0 14px;">
+          <label for="id_username">Username or Email</label>
+          <input
+            type="text"
+            name="username"
+            id="id_username"
+            value=""
+            placeholder="e.g. ramprakash or name@gmail.com"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            readonly
+            onfocus="this.removeAttribute('readonly');"
+            required
+          >
+        </p>
+
+        <div style="margin:0 0 18px;">
+          <label for="id_password">Password</label>
+          <div class="pw-wrap">
+            <input
+              type="password"
+              name="password"
+              id="id_password"
+              value=""
+              placeholder="Enter your password"
+              autocomplete="new-password"
+              readonly
+              onfocus="this.removeAttribute('readonly');"
+              required
+            >
+            <button type="button" class="pw-toggle" id="toggleLoginPw" aria-label="Show password">Show</button>
+          </div>
+        </div>
+
+        <button type="submit" class="primary" style="width:100%;height:44px;">Continue</button>
+      </form>
+
+      <p style="text-align:center;margin:16px 0 0;font-size:0.88rem;">
+        New here? <a href="{% url 'accounts:register' %}">Create an account</a>
+      </p>
+    </section>
+
+    <div class="bottom-home-wrap">
+      <a href="{{ home_url|default:'/' }}" class="btn bottom-home-link">&larr; Back to Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (() => {
+    const userInput = document.getElementById("id_username");
+    const pw = document.getElementById("id_password");
+    const btn = document.getElementById("toggleLoginPw");
+
+    const clearInputs = () => {
+      if (userInput) userInput.value = "";
+      if (pw) pw.value = "";
+    };
+
+    clearInputs();
+    window.addEventListener("pageshow", () => {
+      clearInputs();
+      setTimeout(clearInputs, 100);
+    });
+
+    btn?.addEventListener("click", () => {
+      const show = pw.type === "password";
+      pw.type = show ? "text" : "password";
+      btn.textContent = show ? "Hide" : "Show";
+      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    });
+  })();
+</script>
+{% endblock %}

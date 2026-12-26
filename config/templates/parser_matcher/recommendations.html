@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Recommended Jobs - Skill Matcher{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Resume &amp; Skill Matcher</h2>
+  <p><strong>Resume Uploaded:</strong> {% if has_resume %}Yes (Parsed automatically){% else %}No — upload a PDF/DOCX resume in Dashboard{% endif %}</p>
+  <p><strong>Detected Skills:</strong>
+    {% if student_skills %}
+      {{ student_skills|join:", " }}
+    {% else %}
+      None detected yet. Add skills or upload your resume in Dashboard.
+    {% endif %}
+  </p>
+</div>
+
+<div class="card">
+  <h2>Ranked Job Recommendations</h2>
+  {% for item in recommendations %}
+    <div style="border-top: 1px solid #e2e8f0; padding: 14px 0;">
+      <h3>
+        {{ item.job.title }}
+        {% if item.job.employer %}
+          — {{ item.job.employer.company_name|default:item.job.employer.username }}
+        {% endif %}
+        ({{ item.score }}% Match)
+      </h3>
+      <p><strong>Location:</strong> {{ item.job.location }} | <strong>Type:</strong> {{ item.job.get_job_type_display }}</p>
+      <p><strong>Matched Skills:</strong> {{ item.matched|join:", "|default:"None" }}</p>
+      <p><strong>Missing Skills:</strong> {{ item.missing|join:", "|default:"None" }}</p>
+      {% if item.is_applied %}
+        <span><strong>Applied</strong></span>
+      {% else %}
+        <a href="{% url 'jobs:job_apply' item.job.id %}">Apply Now</a>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p>No active jobs available to match.</p>
+  {% endfor %}
+</div>
+{% endblock %}

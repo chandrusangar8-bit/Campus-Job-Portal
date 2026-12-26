@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Employer Command Center — Campus Job Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+  .emp-hero { display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px; }
+  .emp-ident { display:flex;align-items:center;gap:16px; }
+  .emp-avatar { width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--accent); }
+  .emp-actions { display:flex;flex-wrap:wrap;gap:10px;align-items:center; }
+  .kpi-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0; }
+  .bento-2 { display:grid;grid-template-columns:1.35fr 0.95fr;gap:16px; }
+  .pipe-item { display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(148,163,184,0.12); }
+  .pipe-item:first-child { border-top:none; }
+  .drawer-backdrop { position:fixed;inset:0;background:rgba(2,6,23,0.8);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px; }
+  .drawer-backdrop.open { display:flex; }
+  .drawer-card { width:min(500px,100%);background:#111827;color:#f9fafb;border:1.5px solid #4b5563;border-radius:18px;padding:24px; }
+  .btn-danger-outline { border-color:#ef4444;color:#fca5a5; }
+  .bottom-home-wrap { display:flex;justify-content:center;margin:24px 0 8px; }
+  .bottom-home-link { padding:8px 18px;font-size:0.92rem; }
+  @media (max-width:920px) { .kpi-grid,.bento-2 { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="card emp-hero">
+  <div class="emp-ident">
+    {% if employer.profile_photo %}
+      <img src="{{ employer.profile_photo.url }}" alt="Company logo" class="emp-avatar">
+    {% endif %}
+    <div>
+      <h1 style="margin-bottom:4px;">{{ employer.company_name|default:request.user.username }}</h1>
+      <div style="color:var(--muted);font-size:0.9rem;">
+        {{ employer.industry|default:"Tech & Engineering" }} &bull; {{ employer.location|default:"India" }}
+        {% if employer.website %} &bull; <a href="{{ employer.website }}" target="_blank" rel="noopener noreferrer">{{ employer.website }}</a>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="emp-actions">
+    <button type="button" class="primary" id="openJobModal">+ Post Job</button>
+    <a class="btn" href="{% url 'jobs:applications' %}">Applications</a>
+    <a class="btn" href="{% url 'interviews_notify:interviews_list' %}">Interviews</a>
+  </div>
+</section>
+
+<section class="kpi-grid">
+  <div class="card"><small style="color:var(--muted);">ACTIVE JOBS</small><strong style="display:block;font-size:2rem;" data-count="{{ active_jobs_count|default:0 }}">0</strong></div>
+  <div class="card"><small style="color:var(--muted);">APPLICANTS</small><strong style="display:block;font-size:2rem;" data-count="{{ applications_count|default:0 }}">0</strong></div>
+  <div class="card"><small style="color:var(--muted);">INTERVIEWS</small><strong style="display:block;font-size:2rem;" data-count="{{ interviews_count|default:0 }}">0</strong></div>
+</section>
+
+<section class="card" style="margin-bottom:16px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+    <h2 style="margin:0;">Your Posted Jobs</h2>
+    <a class="btn" href="{% url 'jobs:job_create' %}">+ Post Job</a>
+  </div>
+  {% for job in employer_jobs %}
+    <div class="pipe-item">
+      <div>
+        <strong>{{ job.title }}</strong>
+        <div style="color:var(--muted);font-size:0.85rem;">{{ job.job_type }} &bull; {{ job.location }}</div>
+      </div>
+      {% if job.employer == request.user or job.employer.user_id == request.user.id %}
+        <form method="post" action="{% url 'jobs:job_delete' job.id %}" style="display:inline;" onsubmit="return confirm('Delete this job post?');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger-outline">Delete</button>
+        </form>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p style="margin:0;color:var(--muted);">No jobs posted yet.</p>
+  {% endfor %}
+</section>
+
+<section class="bento-2">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+      <h2 style="margin:0;">Live Hiring Pipeline</h2>
+      <input type="search" data-filter-input="#pipeList" placeholder="Filter candidate / role..." style="max-width:210px;">
+    </div>
+    <div id="pipeList">
+      {% for item in recent_applications %}
+        <div class="pipe-item" data-filter-hay="{{ item.student.username }} {{ item.job.title }}">
+          <div>
+            <strong>{{ item.student.username }}</strong>
+            <div style="color:var(--muted);font-size:0.85rem;">{{ item.job.title }}</div>
+          </div>
+          <span class="pill">{{ item.get_status_display|default:item.status }}</span>
+        </div>
+      {% empty %}
+        <p style="margin:0;color:var(--muted);">No applications yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+      <h2 style="margin:0;">Company Identity</h2>
+      <button type="button" id="toggleProfileEdit">Edit</button>
+    </div>
+    <form method="post" enctype="multipart/form-data" id="companyProfileForm" style="display:none;">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="primary" style="width:100%;">Sync Profile</button>
+    </form>
+    <div id="profilePreview" style="line-height:1.8;">
+      <div><strong>Company:</strong> {{ employer.company_name }}</div>
+      <div><strong>Industry:</strong> {{ employer.industry }}</div>
+      <div><strong>Location:</strong> {{ employer.location }}</div>
+      <div><strong>Website:</strong> {{ employer.website|default:"—" }}</div>
+    </div>
+  </div>
+</section>
+
+<div class="bottom-home-wrap">
+  <a href="{{ home_url|default:'/' }}" class="btn bottom-home-link">&larr; Back to Home</a>
+</div>
+
+<div class="drawer-backdrop" id="jobModal">
+  <div class="drawer-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="margin:0;">Quick Job Launch</h2>
+      <button type="button" id="closeJobModal">&times;</button>
+    </div>
+    <p>Jump straight into the full job composer or browse live openings.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a href="{% url 'jobs:job_create' %}" class="btn btn-primary">Open Full Job Builder</a>
+      <a href="{% url 'jobs:job_list' %}" class="btn">Browse Live Board</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (() => {
+    const toggleBtn = document.getElementById("toggleProfileEdit");
+    const formEl = document.getElementById("companyProfileForm");
+    const previewEl = document.getElementById("profilePreview");
+    toggleBtn?.addEventListener("click", () => {
+      const open = formEl.style.display === "none";
+      formEl.style.display = open ? "block" : "none";
+      previewEl.style.display = open ? "none" : "block";
+      toggleBtn.textContent = open ? "Cancel" : "Edit";
+    });
+    const modal = document.getElementById("jobModal");
+    document.getElementById("openJobModal")?.addEventListener("click", () => modal.classList.add("open"));
+    document.getElementById("closeJobModal")?.addEventListener("click", () => modal.classList.remove("open"));
+    modal?.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+  })();
+</script>
+{% endblock %}

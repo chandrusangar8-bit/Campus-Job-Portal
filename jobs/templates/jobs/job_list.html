@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Available Jobs — Campus Job Portal{% endblock %}
+
+{% block content %}
+<section class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+  <div>
+    <h1 style="margin-bottom:4px;">Available Jobs</h1>
+    <p style="margin:0;color:var(--muted);">Live campus openings with instant filtering.</p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    {% if user.role == "employer" %}
+      <a class="btn btn-primary" href="{% url 'jobs:job_create' %}">+ Post a New Job</a>
+    {% endif %}
+    <input type="search" data-filter-input="#jobsFeed" placeholder="Instant filter on page..." style="width:220px;">
+  </div>
+</section>
+
+<form method="get" class="card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+  <input type="text" name="q" value="{{ query }}" placeholder="Search role, company, keywords...">
+  <input type="text" name="location" value="{{ location }}" placeholder="Location (e.g. Chennai, Remote)">
+  <select name="job_type">
+    <option value="">All Job Types</option>
+    <option value="full_time" {% if job_type == "full_time" %}selected{% endif %}>Full Time</option>
+    <option value="internship" {% if job_type == "internship" %}selected{% endif %}>Internship</option>
+    <option value="part_time" {% if job_type == "part_time" %}selected{% endif %}>Part Time</option>
+  </select>
+  <input type="text" name="skill" value="{{ skill }}" placeholder="Skill (e.g. Python, Django)">
+  <div style="display:flex;gap:8px;">
+    <button type="submit" class="primary">Search</button>
+    <a class="btn" href="{% url 'jobs:job_list' %}">Reset</a>
+  </div>
+</form>
+
+<div id="jobsFeed" style="display:grid;gap:14px;">
+  {% for job in jobs %}
+    <article class="card" data-filter-hay="{{ job.title }} {{ job.location }} {{ job.required_skills }}">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start;">
+        <div>
+          <h2 style="margin-bottom:6px;">{{ job.title }}</h2>
+          <div style="color:var(--muted);font-size:0.9rem;">
+            Location: <strong>{{ job.location }}</strong> · Type: <strong>{{ job.get_job_type_display }}</strong>
+            {% if job.salary_or_stipend %} · Compensation: <strong>{{ job.salary_or_stipend }}</strong>{% endif %}
+          </div>
+          <div style="margin-top:8px;"><span class="pill">{{ job.required_skills }}</span></div>
+        </div>
+        {% if user.role == "student" %}
+          {% if job.id in applied_job_ids %}
+            <span class="pill">Applied</span>
+          {% else %}
+            <a class="btn btn-primary" href="{% url 'jobs:job_apply' job.id %}">Apply</a>
+          {% endif %}
+        {% endif %}
+      </div>
+      <p style="margin:12px 0 0;">{{ job.description }}</p>
+    </article>
+  {% empty %}
+    <div class="card"><p style="margin:0;color:var(--muted);">No matching jobs found.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

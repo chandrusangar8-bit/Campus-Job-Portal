@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Interviews{% endblock %}
+{% block content %}
+
+<div class="card" style="margin-bottom: 18px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+    <h2 style="margin: 0;">Conducted Interviews</h2>
+    {% if user.role == "employer" %}
+      <a href="{% url 'interviews_notify:conduct_interview' %}" style="padding: 8px 14px; border-radius: 6px; background: #2563eb; color: #fff; text-decoration: none; font-weight: 600;">
+        + Conduct Interview
+      </a>
+    {% endif %}
+  </div>
+
+  {% for item in conducted_interviews %}
+    <div style="border-top: 1px solid #e2e8f0; padding: 12px 0; margin-top: 12px;">
+      <h3 style="margin: 0 0 6px;">{{ item.job.title }}</h3>
+      <p><strong>Rounds:</strong> {{ item.rounds }}</p>
+      <p><strong>Type / Mode:</strong> {{ item.get_mode_display }}</p>
+      <p><strong>Date &amp; Time:</strong> {{ item.scheduled_at|date:"d M Y, h:i A" }}</p>
+      <p>
+        <strong>Link / Venue:</strong>
+        {% if item.meeting_link_or_location %}
+          {% if item.meeting_link_or_location|slice:":4" == "http" %}
+            <a href="{{ item.meeting_link_or_location }}" target="_blank" rel="noopener noreferrer">{{ item.meeting_link_or_location }}</a>
+          {% else %}
+            {{ item.meeting_link_or_location }}
+          {% endif %}
+        {% else %}
+          TBD
+        {% endif %}
+      </p>
+      {% if item.notes %}
+        <p><strong>Notes:</strong> {{ item.notes }}</p>
+      {% endif %}
+
+      {% if user.role == "employer" %}
+        <form method="post" action="{% url 'interviews_notify:delete_conduct' item.id %}" style="margin-top: 8px;" onsubmit="return confirm('Delete this conducted interview?');">
+          {% csrf_token %}
+          <button type="submit" style="background: #dc2626; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+            Delete
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p style="margin-top: 12px;">No conducted interviews published yet.</p>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h2>Scheduled Interviews</h2>
+  {% for interview in interviews %}
+    <div style="border-top: 1px solid #e2e8f0; padding: 12px 0;">
+      <h3>{{ interview.application.job.title }}</h3>
+      {% if user.role == "employer" %}
+        <p><strong>Candidate:</strong> {{ interview.application.student.username }}</p>
+      {% else %}
+        <p><strong>Company:</strong> {{ interview.application.job.employer.company_name|default:interview.application.job.employer.username }}</p>
+      {% endif %}
+      <p><strong>Date &amp; Time:</strong> {{ interview.scheduled_at|date:"d M Y, h:i A" }}</p>
+      <p><strong>Mode:</strong> {{ interview.get_mode_display }}</p>
+      <p>
+        <strong>Link / Venue:</strong>
+        {% if interview.meeting_link_or_location %}
+          {% if interview.meeting_link_or_location|slice:":4" == "http" %}
+            <a href="{{ interview.meeting_link_or_location }}" target="_blank" rel="noopener noreferrer">{{ interview.meeting_link_or_location }}</a>
+          {% else %}
+            {{ interview.meeting_link_or_location }}
+          {% endif %}
+        {% else %}
+          TBD
+        {% endif %}
+      </p>
+      {% if interview.notes %}
+        <p><strong>Notes:</strong> {{ interview.notes }}</p>
+      {% endif %}
+      {% if user.role == "employer" %}
+        <a href="{% url 'interviews_notify:schedule' interview.application.id %}">Reschedule</a>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p>No interviews scheduled yet.</p>
+  {% endfor %}
+</div>
+
+{% endblock %}

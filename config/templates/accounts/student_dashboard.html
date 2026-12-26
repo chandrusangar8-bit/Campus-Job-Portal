@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard — Campus Job Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+  .stu-hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .stu-ident {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .stu-avatar {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--accent);
+  }
+
+  .stu-kpis {
+    display: flex;
+    gap: 12px;
+  }
+
+  .stu-kpi {
+    padding: 12px 18px;
+    text-align: center;
+    min-width: 110px;
+  }
+
+  .stu-kpi-label {
+    color: var(--muted);
+  }
+
+  .stu-kpi-value {
+    display: block;
+    font-size: 1.5rem;
+  }
+
+  .edit-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .edit-subtitle {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .edit-panel {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+  }
+
+  .edit-panel.is-hidden {
+    display: none;
+  }
+
+  .edit-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .bottom-home-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 24px 0 8px;
+  }
+
+  .bottom-home-link {
+    padding: 8px 18px;
+    font-size: 0.92rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="card stu-hero">
+  <div class="stu-ident">
+    {% if student.profile_photo %}
+      <img src="{{ student.profile_photo.url }}" alt="Student photo" class="stu-avatar">
+    {% endif %}
+    <div>
+      <h1>{{ student.full_name|default:request.user.username }}</h1>
+      <p>
+        Department: <strong>{{ student.department|default:"Not set" }}</strong> |
+        Grad Year: <strong>{{ student.graduation_year|default:"Not set" }}</strong> |
+        CGPA: <strong>{{ student.cgpa|default:"Not set" }}</strong>
+      </p>
+      <p><strong>Skills:</strong> {{ student.skills|default:"Add skills below" }}</p>
+      <p>
+        <strong>Resume:</strong>
+        {% if student.resume %}
+          <a href="{{ student.resume.url }}" target="_blank" rel="noopener noreferrer">Download / View Resume</a>
+        {% else %}
+          Not uploaded
+        {% endif %}
+      </p>
+    </div>
+  </div>
+  <div class="stu-kpis">
+    <div class="card stu-kpi">
+      <small class="stu-kpi-label">APPLIED</small>
+      <strong class="stu-kpi-value" data-count="{{ applications_count|default:0 }}">0</strong>
+    </div>
+    <div class="card stu-kpi">
+      <small class="stu-kpi-label">INTERVIEWS</small>
+      <strong class="stu-kpi-value" data-count="{{ interviews_count|default:0 }}">0</strong>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="edit-head">
+    <div>
+      <h2>Student Profile &amp; Resume</h2>
+      <p class="edit-subtitle">Click Edit Student Details to update your photo, info, skills, or resume.</p>
+    </div>
+    <button
+      type="button"
+      class="primary"
+      id="toggleStudentEdit"
+      data-has-errors="{% if form.errors %}true{% else %}false{% endif %}"
+      aria-controls="studentEditPanel"
+      aria-expanded="false"
+    >
+      Edit Student Details
+    </button>
+  </div>
+
+  <div class="edit-panel is-hidden" id="studentEditPanel">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="edit-actions">
+        <button type="submit" class="primary">Save Profile</button>
+        <button type="button" id="cancelStudentEdit">Close</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<div class="bottom-home-wrap">
+  <a href="{{ home_url|default:'/' }}" class="btn bottom-home-link">&larr; Back to Home</a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var btn = document.getElementById("toggleStudentEdit");
+    var cancelBtn = document.getElementById("cancelStudentEdit");
+    var panel = document.getElementById("studentEditPanel");
+    if (!btn || !panel) {
+      return;
+    }
+
+    function setOpen(isOpen) {
+      panel.classList.toggle("is-hidden", !isOpen);
+      btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      btn.textContent = isOpen ? "Cancel" : "Edit Student Details";
+    }
+
+    var initiallyOpen = btn.getAttribute("data-has-errors") === "true";
+    setOpen(initiallyOpen);
+
+    btn.addEventListener("click", function () {
+      setOpen(panel.classList.contains("is-hidden"));
+    });
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener("click", function () {
+        setOpen(false);
+      });
+    }
+  })();
+</script>
+{% endblock %}

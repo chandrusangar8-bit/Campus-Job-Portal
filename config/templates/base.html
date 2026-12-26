@@ -1,0 +1,231 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Campus Job Portal{% endblock %}</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/favicon.png' %}?v=3" />
+  <link rel="shortcut icon" type="image/png" href="{% static 'images/favicon.png' %}?v=3" />
+  <link rel="apple-touch-icon" href="{% static 'images/favicon.png' %}?v=3" />
+
+  <style>
+    :root {
+      --bg: #050811;
+      --card: #090f1d;
+      --line: rgba(148, 163, 184, 0.2);
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok-bg: #064e3b;
+      --ok-line: #34d399;
+      --err-bg: #450a0a;
+      --err-line: #f87171;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(129, 140, 248, 0.14), transparent 40%),
+        var(--bg);
+      padding: 24px 18px 56px;
+    }
+    .app-shell { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      border-radius: var(--radius);
+      background: rgba(11, 18, 34, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--line);
+      position: sticky;
+      top: 14px;
+      z-index: 900;
+    }
+    .brand { font-weight: 800; font-size: 1.05rem; color: #fff; text-decoration: none; }
+    .nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .nav-user {
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .nav-links a {
+      color: #e2e8f0;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 10px;
+    }
+    .nav-links a:hover { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; }
+    .card {
+      background: radial-gradient(circle at 92% 95%, rgba(56, 189, 248, 0.08), transparent 45%), var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+    }
+    h1, h2, h3 { margin-top: 0; color: #f8fafc; }
+    p, li { color: #cbd5e1; line-height: 1.55; }
+    a { color: #7dd3fc; }
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--ink);
+    }
+    button.primary, .btn-primary, button[type="submit"] {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #04101f;
+      border: none;
+    }
+    form p { margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      font-size: 0.94rem;
+    }
+    input[type="radio"], input[type="checkbox"] { width: auto; }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .jp-alerts {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 9999;
+      display: grid;
+      gap: 10px;
+      max-width: min(420px, calc(100vw - 36px));
+    }
+    .msg {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 650;
+      background: var(--ok-bg);
+      color: #ecfdf5;
+      border: 1px solid var(--ok-line);
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .msg.error, .msg.danger { background: var(--err-bg); color: #fef2f2; border-color: var(--err-line); }
+    .msg.hide { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+    .msg-close { background: transparent; border: none; color: inherit; padding: 0 4px; font-size: 1.15rem; }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="top-nav">
+      <a class="brand" href="{% url 'accounts:dashboard' %}">Campus Job Portal</a>
+      <div class="nav-links">
+        {% if user.is_authenticated %}
+          <span class="nav-user">{{ user.username }} · {{ user.role }}</span>
+          <a href="{% url 'accounts:dashboard' %}">Dashboard</a>
+          <a href="{% url 'jobs:job_list' %}">Jobs</a>
+          {% if user.role == "student" %}
+            <a href="{% url 'parser_matcher:recommendations' %}">Recommended</a>
+          {% endif %}
+          <a href="{% url 'jobs:applications' %}">Applications</a>
+          <a href="{% url 'interviews_notify:interviews_list' %}">Interviews</a>
+          <a href="{% url 'interviews_notify:notifications' %}">Notifications</a>
+          <a href="{% url 'accounts:logout' %}">Logout</a>
+        {% else %}
+          <a href="{% url 'accounts:login' %}">Login</a>
+          <a href="{% url 'accounts:register' %}">Register</a>
+        {% endif %}
+      </div>
+    </nav>
+
+    {% if messages %}
+      <div class="jp-alerts" id="jpAlerts">
+        {% for message in messages %}
+          <div class="msg {{ message.tags }}" data-toast>
+            <span>{{ message }}</span>
+            <button type="button" class="msg-close" aria-label="Dismiss">×</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <main>{% block content %}{% endblock %}</main>
+  </div>
+
+  <script>
+    (() => {
+      const dismissToast = (el) => {
+        if (!el || el.dataset.dismissed) return;
+        el.dataset.dismissed = "1";
+        el.classList.add("hide");
+        setTimeout(() => el.remove(), 360);
+      };
+      document.querySelectorAll("[data-toast]").forEach((toast) => {
+        const t = setTimeout(() => dismissToast(toast), 2000);
+        toast.querySelector(".msg-close")?.addEventListener("click", () => {
+          clearTimeout(t);
+          dismissToast(toast);
+        });
+      });
+      document.querySelectorAll("[data-count]").forEach((el) => {
+        const target = Number(el.dataset.count) || 0;
+        const start = performance.now();
+        const tick = (now) => {
+          const p = Math.min((now - start) / 500, 1);
+          el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      document.querySelectorAll("[data-filter-input]").forEach((input) => {
+        const rows = [...document.querySelectorAll(`${input.dataset.filterInput} [data-filter-hay]`)];
+        input.addEventListener("input", () => {
+          const q = input.value.trim().toLowerCase();
+          rows.forEach((r) => {
+            r.style.display = (!q || r.dataset.filterHay.toLowerCase().includes(q)) ? "" : "none";
+          });
+        });
+      });
+    })();
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

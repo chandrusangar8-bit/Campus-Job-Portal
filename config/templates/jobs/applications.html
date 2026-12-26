@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Applications{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Applications</h2>
+  {% for app in applications %}
+    <div style="border-top: 1px solid #e2e8f0; padding: 12px 0;">
+      <p><strong>Job:</strong> {{ app.job.title }} ({{ app.job.employer.company_name }})</p>
+      <p><strong>Student:</strong> {{ app.student.username }} | <strong>Status:</strong> {{ app.get_status_display }}</p>
+      {% if app.cover_letter %}
+        <p><strong>Cover Letter:</strong> {{ app.cover_letter }}</p>
+      {% endif %}
+      {% if user.role == "employer" %}
+        <p><a href="{% url 'interviews_notify:schedule' app.id %}">Schedule Interview</a></p>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p>No applications found.</p>
+  {% endfor %}
+</div>
+{% endblock %}

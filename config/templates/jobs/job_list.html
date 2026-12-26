@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Job Listings{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Available Jobs</h2>
+  {% if user.role == "employer" %}
+    <p><a href="{% url 'jobs:job_create' %}">+ Post a New Job</a></p>
+  {% endif %}
+
+  <form method="get" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
+    <input
+      type="text"
+      name="q"
+      value="{{ query }}"
+      placeholder="Search role, company, keywords..."
+    />
+    <input
+      type="text"
+      name="location"
+      value="{{ location }}"
+      placeholder="Location (e.g. Chennai, Remote)"
+    />
+    <select name="job_type">
+      <option value="">All Job Types</option>
+      <option value="full_time" {% if job_type == "full_time" %}selected{% endif %}>Full Time</option>
+      <option value="internship" {% if job_type == "internship" %}selected{% endif %}>Internship</option>
+      <option value="part_time" {% if job_type == "part_time" %}selected{% endif %}>Part Time</option>
+      <option value="remote" {% if job_type == "remote" %}selected{% endif %}>Remote</option>
+    </select>
+    <input
+      type="text"
+      name="skill"
+      value="{{ skill }}"
+      placeholder="Skill (e.g. Python, Django)"
+    />
+    <button type="submit">Search</button>
+    <a href="{% url 'jobs:job_list' %}">Reset</a>
+  </form>
+
+  {% for job in jobs %}
+    <div style="border-top: 1px solid #e2e8f0; padding: 12px 0;">
+      <h3>{{ job.title }} — {{ job.employer.company_name }}</h3>
+      <p><strong>Location:</strong> {{ job.location }} | <strong>Type:</strong> {{ job.get_job_type_display }} | <strong>Compensation:</strong> {{ job.salary_or_stipend|default:"N/A" }}</p>
+      <p><strong>Skills:</strong> {{ job.required_skills }}</p>
+      <p>{{ job.description }}</p>
+      {% if user.role == "student" %}
+        {% if job.id in applied_job_ids %}
+          <span><strong>Applied</strong></span>
+        {% else %}
+          <a href="{% url 'jobs:job_apply' job.id %}">Apply Now</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  {% empty %}
+    <p>No active jobs posted yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

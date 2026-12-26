@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Apply - {{ job.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .apply-shell {
+    max-width: 680px;
+    width: 100%;
+    margin: 28px auto 24px;
+    box-sizing: border-box;
+  }
+  .apply-card {
+    padding: 28px;
+    border-radius: 18px;
+    box-sizing: border-box;
+  }
+  .apply-card input[type="text"],
+  .apply-card input[type="email"],
+  .apply-card input[type="date"],
+  .apply-card input[type="file"],
+  .apply-card select,
+  .apply-card textarea {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .field-block {
+    margin-bottom: 16px;
+  }
+  .field-block label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .err-list {
+    color: #fca5a5;
+    font-size: 0.86rem;
+    margin-top: 6px;
+  }
+  .resume-note {
+    font-size: 0.84rem;
+    color: var(--muted, #94a3b8);
+    margin-top: 6px;
+  }
+  .bottom-home-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 18px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="apply-shell">
+  <section class="card apply-card">
+    <h2 style="margin-top:0;">Apply for {{ job.title }}</h2>
+    <p>
+      <strong>Company:</strong> {{ job.employer.company_name }} |
+      <strong>Location:</strong> {{ job.location }}
+    </p>
+
+    {% if form.non_field_errors %}
+      <div class="err-list" style="margin-bottom:14px;">
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+
+      {% for field in form %}
+        <div class="field-block">
+          <label for="{{ field.id_for_label }}">{{ field.label }}:</label>
+          {{ field }}
+
+          {% if field.name == "resume" and student_profile and student_profile.resume %}
+            <div class="resume-note">
+              Saved profile resume available:
+              <a href="{{ student_profile.resume.url }}" target="_blank" rel="noopener noreferrer">
+                View current resume
+              </a>
+              (upload a new file only to replace it).
+            </div>
+          {% endif %}
+
+          {% if field.errors %}
+            <div class="err-list">
+              {% for err in field.errors %}
+                <div>{{ err }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <button type="submit" class="primary">Submit Application</button>
+    </form>
+  </section>
+
+  <div class="bottom-home-wrap">
+    <a href="{{ home_url|default:'/' }}" class="btn">&larr; Back to Home</a>
+  </div>
+</div>
+{% endblock %}
