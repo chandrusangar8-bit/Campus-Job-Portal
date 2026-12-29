@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
@@ -5,6 +7,8 @@ from django.shortcuts import redirect, render
 from accounts.models import StudentProfile
 from jobs.models import Application, JobPost
 from .utils import calculate_job_match, extract_student_skills
+
+logger = logging.getLogger(__name__)
 
 
 def _normalize_role(user) -> str:
@@ -22,7 +26,16 @@ def recommended_jobs_view(request):
         defaults={"full_name": request.user.username},
     )
 
-    student_skills = extract_student_skills(student_profile)
+    try:
+        student_skills = extract_student_skills(student_profile)
+    except Exception:
+        logger.exception("extract_student_skills failed for user=%s", request.user.pk)
+        student_skills = set()
+        messages.warning(
+            request,
+            "Resume skills could not be read right now; showing profile-based matches.",
+        )
+
     applied_job_ids = set(
         Application.objects.filter(student=request.user).values_list("job_id", flat=True)
     )
@@ -37,7 +50,12 @@ def recommended_jobs_view(request):
             or getattr(job, "skills_required", "")
             or ""
         )
-        match_data = calculate_job_match(student_skills, job_skills_raw)
+        try:
+            match_data = calculate_job_match(student_skills, job_skills_raw)
+        except Exception:
+            logger.exception("calculate_job_match failed for job=%s", job.pk)
+            match_data = {"score": 0, "matched": [], "missing": []}
+
         recommendations.append(
             {
                 "job": job,
@@ -53,12 +71,18 @@ def recommended_jobs_view(request):
 
     recommendations.sort(key=lambda item: item["score"], reverse=True)
 
+    has_resume = False
+    try:
+        has_resume = bool(getattr(student_profile, "resume", None) and student_profile.resume.name)
+    except Exception:
+        has_resume = False
+
     return render(
         request,
         "parser_matcher/recommendations.html",
         {
             "student_skills": sorted(student_skills),
             "recommendations": recommendations,
-            "has_resume": bool(student_profile.resume),
+            "has_resume": has_resume,
         },
     )
