@@ -91,7 +91,9 @@
 {% block content %}
 <section class="card stu-hero">
   <div class="stu-ident">
-    {% if student.profile_photo %}
+    {% if student.profile_photo_url %}
+      <img src="{{ student.profile_photo_url }}" alt="Student photo" class="stu-avatar">
+    {% elif student.profile_photo %}
       <img src="{{ student.profile_photo.url }}" alt="Student photo" class="stu-avatar">
     {% endif %}
     <div>
@@ -104,7 +106,9 @@
       <p><strong>Skills:</strong> {{ student.skills|default:"Add skills below" }}</p>
       <p>
         <strong>Resume:</strong>
-        {% if student.resume %}
+        {% if student.resume_url %}
+          <a href="{{ student.resume_url }}" target="_blank" rel="noopener noreferrer">Download / View Resume</a>
+        {% elif student.resume %}
           <a href="{{ student.resume.url }}" target="_blank" rel="noopener noreferrer">Download / View Resume</a>
         {% else %}
           Not uploaded

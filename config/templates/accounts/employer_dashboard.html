@@ -24,7 +24,9 @@
 {% block content %}
 <section class="card emp-hero">
   <div class="emp-ident">
-    {% if employer.profile_photo %}
+    {% if employer.profile_photo_url %}
+      <img src="{{ employer.profile_photo_url }}" alt="Company logo" class="emp-avatar">
+    {% elif employer.profile_photo %}
       <img src="{{ employer.profile_photo.url }}" alt="Company logo" class="emp-avatar">
     {% endif %}
     <div>

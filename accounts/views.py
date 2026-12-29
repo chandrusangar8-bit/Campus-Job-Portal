@@ -10,6 +10,7 @@ from django.views.decorators.cache import never_cache
 
 from interviews_notify.models import InterviewSchedule
 from jobs.models import Application, JobPost
+from .cloudinary_utils import upload_to_cloudinary
 from .forms import EmployerProfileForm, RegisterForm, StudentProfileForm
 from .models import EmployerProfile, StudentProfile
 
@@ -170,7 +171,17 @@ def dashboard_view(request):
         if request.method == "POST":
             form = EmployerProfileForm(request.POST, request.FILES, instance=employer)
             if form.is_valid():
-                form.save()
+                profile = form.save(commit=False)
+                photo_file = request.FILES.get("profile_photo")
+                if photo_file:
+                    profile.profile_photo_url = upload_to_cloudinary(
+                        photo_file,
+                        folder="campus_portal/avatars/employers",
+                        resource_type="image",
+                    )
+                    profile.profile_photo = None
+                profile.save()
+                form.save_m2m()
                 messages.success(request, "Company profile updated.")
                 return redirect("accounts:dashboard")
         else:
@@ -224,7 +235,27 @@ def dashboard_view(request):
     if request.method == "POST":
         form = StudentProfileForm(request.POST, request.FILES, instance=student)
         if form.is_valid():
-            form.save()
+            profile = form.save(commit=False)
+            photo_file = request.FILES.get("profile_photo")
+            if photo_file:
+                profile.profile_photo_url = upload_to_cloudinary(
+                    photo_file,
+                    folder="campus_portal/avatars/students",
+                    resource_type="image",
+                )
+                profile.profile_photo = None
+
+            resume_file = request.FILES.get("resume")
+            if resume_file:
+                profile.resume_url = upload_to_cloudinary(
+                    resume_file,
+                    folder="campus_portal/resumes",
+                    resource_type="raw",
+                )
+                profile.resume = None
+
+            profile.save()
+            form.save_m2m()
             messages.success(request, "Student profile updated.")
             return redirect("accounts:dashboard")
     else:
