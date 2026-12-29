@@ -13,7 +13,7 @@ from jobs.models import Application, JobPost
 from .forms import EmployerProfileForm, RegisterForm, StudentProfileForm
 from .models import EmployerProfile, StudentProfile
 
-EMPLOYER_ROLES = {"employer", "recruiter", "company"}
+EMPLOYER_ROLES = {"employer", "employee", "recruiter", "company"}
 
 
 def _normalize_role(raw_role):
@@ -65,7 +65,8 @@ def register_view(request):
     if request.method == "POST":
         form = RegisterForm(request.POST)
         if form.is_valid():
-            selected_role = _normalize_role(form.cleaned_data.get("role"))
+            raw_role = request.POST.get("role") or form.cleaned_data.get("role")
+            selected_role = _normalize_role(raw_role)
             full_name = (form.cleaned_data.get("full_name") or "").strip()
 
             user = form.save(commit=False)

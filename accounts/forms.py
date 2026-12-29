@@ -2,11 +2,11 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from .models import EmployerProfile, StudentProfile, User
 
-EMPLOYER_ROLE_ALIASES = {"employer", "recruiter", "company"}
+EMPLOYER_ROLE_ALIASES = {"employer", "employee", "recruiter", "company"}
 
 
 class RegisterForm(UserCreationForm):
-    full_name = forms.CharField(max_length=150, required=True)
+    full_name = forms.CharField(max_length=150, required=False)
     role = forms.ChoiceField(choices=User.ROLE_CHOICES, initial="student")
     company_name = forms.CharField(
         max_length=150,
@@ -37,19 +37,28 @@ class RegisterForm(UserCreationForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        raw_role = (cleaned_data.get("role") or "").strip().lower()
+        raw_role = (
+            self.data.get("role")
+            or cleaned_data.get("role")
+            or ""
+        ).strip().lower()
         role = "employer" if raw_role in EMPLOYER_ROLE_ALIASES else "student"
         cleaned_data["role"] = role
 
         company_name = (cleaned_data.get("company_name") or "").strip()
-        if role == "employer" and not company_name:
-            full_name = (cleaned_data.get("full_name") or "").strip()
-            username = (cleaned_data.get("username") or "").strip()
-            cleaned_data["company_name"] = full_name or (
-                f"{username} Company" if username else "Company"
-            )
+        full_name = (cleaned_data.get("full_name") or "").strip()
+        username = (cleaned_data.get("username") or "").strip()
+
+        if role == "employer":
+            if not company_name:
+                self.add_error("company_name", "This field is required.")
+            if not full_name:
+                cleaned_data["full_name"] = company_name or username or "Employer"
         else:
-            cleaned_data["company_name"] = company_name
+            if not full_name:
+                cleaned_data["full_name"] = username or "Student"
+
+        cleaned_data["company_name"] = company_name
         return cleaned_data
 
     def save(self, commit=True):

@@ -228,10 +228,18 @@
         </div>
 
         {% if form.full_name %}
-          <div class="field" id="nameField">
-            <label for="{{ form.full_name.id_for_label }}" id="nameLabel">Full Name</label>
+          <div class="field" id="fullNameField">
+            <label for="{{ form.full_name.id_for_label }}">Full Name</label>
             {{ form.full_name }}
             {% for e in form.full_name.errors %}<div class="err">{{ e }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        {% if form.company_name %}
+          <div class="field" id="companyNameField" style="display:none;">
+            <label for="{{ form.company_name.id_for_label }}">Company Name</label>
+            {{ form.company_name }}
+            {% for e in form.company_name.errors %}<div class="err">{{ e }}</div>{% endfor %}
           </div>
         {% endif %}
 
@@ -278,8 +286,8 @@
     const roleSelect = document.querySelector("#registerForm [name='role']");
     const roleCards = Array.from(document.querySelectorAll("#roleCards .role-card"));
     const submitBtn = document.getElementById("submitRegBtn");
-    const nameLabel = document.getElementById("nameLabel");
-    const nameInput = document.querySelector("#nameField input");
+    const fullNameField = document.getElementById("fullNameField");
+    const companyNameField = document.getElementById("companyNameField");
 
     const syncRoleUI = () => {
       const val = (roleSelect?.value || "student").toLowerCase();
@@ -289,16 +297,12 @@
         card.setAttribute("aria-pressed", active ? "true" : "false");
       });
 
-      if (nameLabel && nameInput) {
-        if (val === "employer") {
-          nameLabel.textContent = "Company Name";
-          nameInput.name = "company_name";
-          nameInput.placeholder = "Enter your company name";
-        } else {
-          nameLabel.textContent = "Full Name";
-          nameInput.name = "full_name";
-          nameInput.placeholder = "Enter your full name";
-        }
+      if (val === "employer") {
+        if (fullNameField) fullNameField.style.display = "none";
+        if (companyNameField) companyNameField.style.display = "block";
+      } else {
+        if (fullNameField) fullNameField.style.display = "block";
+        if (companyNameField) companyNameField.style.display = "none";
       }
     };
 
