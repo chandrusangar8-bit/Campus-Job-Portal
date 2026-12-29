@@ -1,3 +1,4 @@
+from cloudinary_storage.storage import RawMediaCloudinaryStorage
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
@@ -22,7 +23,12 @@ class StudentProfile(models.Model):
     graduation_year = models.PositiveIntegerField(null=True, blank=True)
     cgpa = models.DecimalField(max_digits=4, decimal_places=2, null=True, blank=True)
     skills = models.TextField(blank=True, help_text="Comma-separated skills e.g. Python, Django, SQL")
-    resume = models.FileField(upload_to="resumes/", null=True, blank=True)
+    resume = models.FileField(
+        upload_to="resumes/",
+        storage=RawMediaCloudinaryStorage(),
+        null=True,
+        blank=True,
+    )
 
     def __str__(self):
         return self.full_name or self.user.username
