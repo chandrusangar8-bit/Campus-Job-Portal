@@ -1,114 +1,96 @@
+import io
 import re
-from pathlib import Path
-from docx import Document
+import urllib.request
+
 from pypdf import PdfReader
 
-COMMON_SKILLS = {
-    "python", "django", "fastapi", "flask", "go", "golang", "java", "c", "c++", "c#",
-    "javascript", "typescript", "react", "angular", "vue", "node.js", "nodejs",
-    "html", "css", "tailwind", "bootstrap", "sql", "mysql", "postgresql",
-    "mongodb", "redis", "elasticsearch", "aws", "docker", "kubernetes", "git",
-    "github", "linux", "rest api", "graphql", "machine learning", "deep learning",
-    "data analysis", "pandas", "numpy", "excel", "power bi", "figma",
-    "android", "android studio", "kotlin", "problem solving", "testing", "dsa",
+SKILL_KEYWORDS = {
+    "python", "django", "fastapi", "flask", "java", "c", "c++", "go",
+    "javascript", "typescript", "react", "node", "html", "css",
+    "sql", "mysql", "postgresql", "sqlite", "mongodb", "git", "github",
+    "docker", "linux", "aws", "rest", "api", "dsa", "numpy", "pandas",
+    "kotlin", "android", "testing", "cybersecurity",
 }
 
-PHRASE_SKILLS = (
-    "android studio",
-    "problem solving",
-    "machine learning",
-    "deep learning",
-    "data analysis",
-    "rest api",
-    "node.js",
-    "power bi",
-)
 
+def _read_resume_bytes(resume_field) -> bytes:
+    if not resume_field or not getattr(resume_field, "name", ""):
+        return b""
 
-def extract_text_from_resume(file_path):
-    if not file_path:
-        return ""
-    path = Path(file_path)
-    if not path.exists():
-        return ""
-
-    ext = path.suffix.lower()
-    text_chunks = []
-
+    # 1. Storage stream (local / compatible backends)
     try:
-        if ext == ".pdf":
-            reader = PdfReader(str(path))
-            for page in reader.pages:
-                text_chunks.append(page.extract_text() or "")
-        elif ext == ".docx":
-            doc = Document(str(path))
-            for para in doc.paragraphs:
-                text_chunks.append(para.text)
-        elif ext == ".txt":
-            text_chunks.append(path.read_text(encoding="utf-8", errors="ignore"))
+        with resume_field.open("rb") as f:
+            data = f.read()
+            if data:
+                return data
     except Exception:
+        pass
+
+    # 2. Cloudinary / HTTP URL fetch
+    url = getattr(resume_field, "url", "") or ""
+    if url.startswith(("http://", "https://")):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                return resp.read()
+        except Exception:
+            return b""
+
+    return b""
+
+
+def _extract_text_from_resume(resume_field) -> str:
+    raw = _read_resume_bytes(resume_field)
+    if not raw:
         return ""
 
-    return "\n".join(text_chunks).lower()
+    name = (getattr(resume_field, "name", "") or "").lower()
+    if name.endswith(".pdf") or raw.startswith(b"%PDF"):
+        try:
+            reader = PdfReader(io.BytesIO(raw))
+            return "\n".join((page.extract_text() or "") for page in reader.pages)
+        except Exception:
+            return ""
+
+    return raw.decode("utf-8", errors="ignore")
 
 
-def parse_skills_string(skills_str):
-    if not skills_str:
-        return set()
-
-    text = re.sub(r"[,;/|\n\r]+", " ", str(skills_str).lower()).strip()
+def _tokenize_skills(text: str) -> set[str]:
     if not text:
         return set()
-
-    tokens = set()
-    working = text
-
-    # Keep known multi-word skills intact before splitting spaces
-    for phrase in PHRASE_SKILLS:
-        pattern = r"(?<!\w)" + re.escape(phrase) + r"(?!\w)"
-        if re.search(pattern, working):
-            tokens.add(phrase)
-            working = re.sub(pattern, " ", working)
-
-    for raw_tok in working.split():
-        clean = re.sub(r"^[^\w\+\#\.]+|[^\w\+\#\.]+$", "", raw_tok)
-        if clean:
-            tokens.add(clean)
-
-    return tokens
+    tokens = {t.strip().lower() for t in re.split(r"[,|\n;/]+", text) if t.strip()}
+    words = set(re.findall(r"[a-z0-9+#.-]+", text.lower()))
+    found = {kw for kw in SKILL_KEYWORDS if kw in words or kw in tokens}
+    for tok in tokens:
+        if len(tok) <= 25 and re.fullmatch(r"[a-z0-9 +#.-]+", tok):
+            found.add(tok)
+    return found
 
 
-def extract_student_skills(student_profile):
-    skills = parse_skills_string(getattr(student_profile, "skills", ""))
+def extract_student_skills(student_profile) -> set[str]:
+    skills = set()
 
-    resume = getattr(student_profile, "resume", None)
-    if resume:
-        resume_text = extract_text_from_resume(getattr(resume, "path", ""))
-        for skill in COMMON_SKILLS:
-            pattern = r"\b" + re.escape(skill) + r"\b"
-            if re.search(pattern, resume_text):
-                skills.add(skill)
+    # Always include profile skills first
+    profile_skills = getattr(student_profile, "skills", "") or ""
+    skills.update(_tokenize_skills(profile_skills))
+
+    # Merge skills extracted from resume (Cloudinary-safe)
+    resume_field = getattr(student_profile, "resume", None)
+    resume_text = _extract_text_from_resume(resume_field)
+    if resume_text:
+        skills.update(_tokenize_skills(resume_text))
 
     return skills
 
 
-def calculate_job_match(student_skills, job_required_skills_str):
-    student_set = (
-        set(student_skills)
-        if isinstance(student_skills, (set, frozenset))
-        else parse_skills_string(student_skills)
-    )
-    job_skills = parse_skills_string(job_required_skills_str)
-
+def calculate_job_match(student_skills: set[str], job_skills_raw: str) -> dict:
+    job_skills = _tokenize_skills(job_skills_raw or "")
     if not job_skills:
-        return {
-            "score": 100,
-            "matched": [],
-            "missing": [],
-        }
+        return {"score": 0, "matched": [], "missing": []}
 
-    matched = sorted(student_set.intersection(job_skills))
-    missing = sorted(job_skills.difference(student_set))
+    student_norm = {s.lower().strip() for s in student_skills}
+    matched = sorted(s for s in job_skills if s in student_norm)
+    missing = sorted(s for s in job_skills if s not in student_norm)
     score = round((len(matched) / len(job_skills)) * 100)
 
     return {
